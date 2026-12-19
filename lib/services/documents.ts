@@ -4,7 +4,8 @@
  */
 import { clients } from "@/lib/data/clients"
 import { documentFullText, documentVersions, documents, ocrQueue } from "@/lib/data/documents"
-import { recordAuditEvent } from "@/lib/services/admin"
+import { getAuditLogs, recordAuditEvent } from "@/lib/services/admin"
+import type { AuditLogEntry } from "@/lib/types/admin"
 import { delay, fail, ok, paginate } from "@/lib/services/mock"
 import type { User } from "@/lib/types/auth"
 import type { Paginated, PageRequest, ServiceResult } from "@/lib/types/common"
@@ -155,9 +156,19 @@ export function canViewDocument(user: User, doc: Document): boolean {
   return true
 }
 
+/** Download/print rights: clients and auditors are view-only. */
+export function canDownloadDocument(user: User): boolean {
+  return user.role !== "read_only_client" && user.role !== "auditor"
+}
+
 /** Logs a view/download/print to the audit trail (mocked). */
 export function logDocumentEvent(user: User, documentId: string, event: DocumentEvent) {
   return recordAuditEvent({ userId: user.id, userName: user.name, action: event, documentId })
+}
+
+/** Most recent audit entries for one document (audit log widget). */
+export async function getDocumentAuditTrail(documentId: string, limit = 8): Promise<AuditLogEntry[]> {
+  return (await getAuditLogs({ documentId }, { pageSize: limit })).items
 }
 
 /** Full OCR text of a document, if any (used by the previewer). */

@@ -26,6 +26,11 @@ export async function listUsers(): Promise<User[]> {
   return users
 }
 
+/** Display name for a user id (falls back to the id itself). */
+export function userNameById(userId: string): string {
+  return users.find((u) => u.id === userId)?.name ?? userId
+}
+
 export async function getRoleDefinitions(): Promise<RoleDefinition[]> {
   await delay(100)
   return roleDefinitions
