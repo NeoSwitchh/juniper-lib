@@ -153,3 +153,28 @@
     @apply font-sans;
     }
 }
+
+/*
+ * Liquid-glass surfaces.
+ * glass-hero:  translucent white glass for content sitting on dark imagery
+ *              (the hero/banner overlay) — identical in both themes.
+ * glass-panel: theme-aware frosted panel for content on the page background
+ *              (filter sidebar, toolbars, result cards).
+ */
+@utility glass-hero {
+  @apply border border-white/20 bg-white/10 text-white shadow-lg shadow-black/20 backdrop-blur-md;
+}
+
+/*
+ * Soft colour wash placed behind glass panels so the frosted effect reads.
+ * closest-side gradients fade to transparent before the box edges (no hard seams).
+ */
+@utility glass-backdrop {
+  background-image:
+    radial-gradient(closest-side at 20% 25%, color-mix(in oklab, var(--primary) 14%, transparent), transparent),
+    radial-gradient(closest-side at 80% 55%, color-mix(in oklab, oklch(0.7 0.13 230) 14%, transparent), transparent);
+}
+
+@utility glass-panel {
+  @apply border border-black/10 bg-white/60 shadow-sm backdrop-blur-md dark:border-white/20 dark:bg-white/10;
+}

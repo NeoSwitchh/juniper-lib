@@ -15,7 +15,8 @@ function escapeRegExp(value: string): string {
 }
 
 function haystack(doc: Document): string {
-  return [doc.title, doc.client, doc.matterNumber, doc.tags.join(" "), documentFullText[doc.id] ?? ""]
+  const category = categories.find((c) => c.id === doc.categoryId)?.name ?? ""
+  return [doc.title, doc.client, doc.matterNumber, category, doc.tags.join(" "), documentFullText[doc.id] ?? ""]
     .join(" ")
     .toLowerCase()
 }
