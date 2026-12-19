@@ -21,10 +21,13 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 export function DocumentMetadataSidebar({
   document,
   category,
+  inheritedFields = [],
   uploadedByName,
 }: {
   document: Document
   category?: Category
+  /** Schema fields inherited from the parent category. */
+  inheritedFields?: Category["fields"]
   uploadedByName: string
 }) {
   const location = document.physicalLocation
@@ -62,7 +65,7 @@ export function DocumentMetadataSidebar({
             <span className="block text-muted-foreground">by {uploadedByName}</span>
           </Row>
           <Row label="Updated">{formatDateTime(document.updatedAt)}</Row>
-          {category?.fields.map((field) => (
+          {[...inheritedFields, ...(category?.fields ?? [])].map((field) => (
             <Row key={field.id} label={field.label}>
               {document.metadata[field.key] ?? <span className="text-muted-foreground">—</span>}
             </Row>

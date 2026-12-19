@@ -31,7 +31,7 @@ export const ACCEPTED_UPLOAD_TYPES: Record<string, DocumentFileType> = {
   "image/png": "png",
 }
 
-export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024
+export const MAX_UPLOAD_BYTES = 100_000_000
 
 export function validateUploadFile(file: UploadFileDescriptor): string | null {
   if (!(file.mimeType in ACCEPTED_UPLOAD_TYPES)) return "Only PDF, TIFF and PNG files are allowed."

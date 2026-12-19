@@ -4,7 +4,6 @@ import { useEffect, useState } from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Download01Icon, LockIcon, PrinterIcon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
-import { formatDateTime } from "@/lib/format"
 import { getSignedDownloadUrl } from "@/lib/services/documents"
 import type { SignedUrl } from "@/lib/types/document"
 
@@ -80,13 +79,19 @@ export function DocumentActions({
         </Button>
       </div>
       {state.status === "ready" && (
-        <p className="max-w-sm text-right text-[11px] text-muted-foreground" aria-live="polite">
+        <p className="text-right text-[11px] text-muted-foreground" aria-live="polite">
           {secondsLeft > 0 ? (
             <>
-              Signed link ready ·{" "}
-              <code className="break-all text-foreground">{state.link.url}</code> · expires{" "}
-              {formatDateTime(state.link.expiresAt)} ({Math.floor(secondsLeft / 60)}:
-              {String(secondsLeft % 60).padStart(2, "0")} left)
+              <a
+                href={state.link.url}
+                title={state.link.url}
+                className="font-medium text-primary hover:underline"
+                onClick={(e) => e.preventDefault()}
+              >
+                Signed link ready
+              </a>{" "}
+              · expires in {Math.floor(secondsLeft / 60)}:
+              {String(secondsLeft % 60).padStart(2, "0")}
             </>
           ) : (
             "Signed link expired — download again to get a new one."

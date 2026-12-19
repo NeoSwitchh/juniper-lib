@@ -37,6 +37,7 @@ type LoadState =
       text: string
       versions: DocumentVersion[]
       category?: Category
+      parentCategory?: Category
     }
 
 /** Document detail & preview viewer for `/documents/[id]`. */
@@ -64,12 +65,14 @@ export function DocumentDetail({ documentId, query }: { documentId: string; quer
         getCategories(),
       ])
       if (cancelled) return
+      const category = categories.find((c) => c.id === result.data.categoryId)
       setState({
         status: "ready",
         document: result.data,
         text,
         versions,
-        category: categories.find((c) => c.id === result.data.categoryId),
+        category,
+        parentCategory: categories.find((c) => c.id === category?.parentId),
       })
     })
     return () => {
@@ -112,7 +115,7 @@ export function DocumentDetail({ documentId, query }: { documentId: string; quer
     )
   }
 
-  const { document, text, versions, category } = state
+  const { document, text, versions, category, parentCategory } = state
 
   function handleAction(event: "download" | "print") {
     if (!session) return
@@ -172,6 +175,7 @@ export function DocumentDetail({ documentId, query }: { documentId: string; quer
           <DocumentMetadataSidebar
             document={document}
             category={category}
+            inheritedFields={parentCategory?.fields}
             uploadedByName={userNameById(document.uploadedBy)}
           />
           <DocumentAuditWidget

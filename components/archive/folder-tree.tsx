@@ -57,7 +57,7 @@ function TreeItem({
             className="size-4 shrink-0 text-amber-500"
           />
           <span className="min-w-0">
-            <span className="block truncate">{node.name}</span>
+            <span className="block truncate" title={node.name}>{node.name}</span>
             {node.matterNumber && (
               <span className="block truncate text-[11px] font-normal text-muted-foreground">
                 {node.matterNumber}
