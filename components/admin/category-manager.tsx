@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { useCurrentSession } from "@/components/auth/require-access"
+import { useSession } from "@/hooks/use-session"
 import { CategoryEditor } from "@/components/admin/category-editor"
 import { CategoryTree } from "@/components/admin/category-tree"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -18,7 +18,7 @@ type Selection = { id: string; draft?: Category } | null
 
 /** Category & schema management for `/admin/categories`. */
 export function CategoryManager() {
-  const session = useCurrentSession()
+  const session = useSession()
   const [categories, setCategories] = useState<Category[] | null>(null)
   const [selection, setSelection] = useState<Selection>(null)
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null)

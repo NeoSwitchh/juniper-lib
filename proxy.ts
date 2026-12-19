@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { decideAccess } from "@/lib/auth/access"
 import { decodeAccessToken, SESSION_COOKIE } from "@/lib/auth/session"
+import { users } from "@/lib/data/users"
 
 /**
  * Route-level access guard. Runs before every page render and enforces the
@@ -17,7 +18,12 @@ import { decodeAccessToken, SESSION_COOKIE } from "@/lib/auth/session"
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
   const token = request.cookies.get(SESSION_COOKIE)?.value
-  const claims = decodeAccessToken(token)
+  const decoded = decodeAccessToken(token)
+  // A cookie whose `sub` doesn't match an active mock user is forged or stale:
+  // treat it as signed out (and drop it) so server and client agree — otherwise
+  // /login bounces it to /dashboard while the client renders a signed-out guard.
+  const claims =
+    decoded && users.some((u) => u.id === decoded.sub && u.active) ? decoded : null
 
   const decision = decideAccess(pathname, claims?.role ?? null, search)
   if (decision.kind === "allow") {

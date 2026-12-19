@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
-import { useCurrentSession } from "@/components/auth/require-access"
+import { useSession } from "@/hooks/use-session"
 import { BatchActionToolbar } from "@/components/archive/batch-action-toolbar"
 import { FolderTree } from "@/components/archive/folder-tree"
 import { LocationDialog } from "@/components/archive/location-dialog"
@@ -27,7 +27,7 @@ type Notice = { tone: "success" | "error"; text: string; href?: string }
 
 /** Archive directory browser for `/archive`. `initialFolderId` comes from `?folder=`. */
 export function ArchiveBrowser({ initialFolderId }: { initialFolderId: string | null }) {
-  const session = useCurrentSession()
+  const session = useSession()
   const router = useRouter()
   const pathname = usePathname()
   const [tree, setTree] = useState<ArchiveFolderNode[] | null>(null)

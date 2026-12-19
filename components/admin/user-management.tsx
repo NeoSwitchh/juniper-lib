@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Search01Icon, UserAdd01Icon } from "@hugeicons/core-free-icons"
-import { useCurrentSession } from "@/components/auth/require-access"
+import { useSession } from "@/hooks/use-session"
 import { PermissionMatrix } from "@/components/admin/permission-matrix"
 import { UserFormDialog } from "@/components/admin/user-form-dialog"
 import { UserTable } from "@/components/admin/user-table"
@@ -37,7 +37,7 @@ type Editing = { user: User | null } | null
 
 /** User & role management (RBAC) for `/admin/users`. */
 export function UserManagement() {
-  const session = useCurrentSession()
+  const session = useSession()
   const [users, setUsers] = useState<User[] | null>(null)
   const [roles, setRoles] = useState<RoleDefinition[]>([])
   const [categories, setCategories] = useState<Category[]>([])

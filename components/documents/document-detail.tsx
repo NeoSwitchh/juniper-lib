@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowLeft01Icon, LockIcon } from "@hugeicons/core-free-icons"
-import { useCurrentSession } from "@/components/auth/require-access"
+import { useSession } from "@/hooks/use-session"
 import { DocumentActions } from "@/components/documents/document-actions"
 import { DocumentAuditWidget } from "@/components/documents/document-audit-widget"
 import { DocumentMetadataSidebar } from "@/components/documents/document-metadata-sidebar"
@@ -42,7 +42,7 @@ type LoadState =
 
 /** Document detail & preview viewer for `/documents/[id]`. */
 export function DocumentDetail({ documentId, query }: { documentId: string; query: string }) {
-  const session = useCurrentSession()
+  const session = useSession()
   const [state, setState] = useState<LoadState>({ status: "loading" })
   const [audit, setAudit] = useState<AuditLogEntry[]>([])
   const viewLogged = useRef(false)
