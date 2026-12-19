@@ -1,4 +1,5 @@
-import type { DocumentAccessLevel } from "@/lib/types/document"
+import type { Document, DocumentAccessLevel } from "@/lib/types/document"
+import type { ISODateString } from "@/lib/types/common"
 
 export interface ArchiveFolder {
   id: string
@@ -11,6 +12,11 @@ export interface ArchiveFolder {
 
 export interface ArchiveFolderNode extends ArchiveFolder {
   children: ArchiveFolderNode[]
+}
+
+/** A document as listed in the archive browser, with its repository status. */
+export interface ArchiveFile extends Document {
+  archived: boolean
 }
 
 export type BatchAction = "move" | "archive" | "export" | "change_permissions"
@@ -26,4 +32,17 @@ export interface BatchActionRequest {
 export interface BatchActionResult {
   action: BatchAction
   affected: number
+  /** Signed URL of the generated export bundle (action "export"). */
+  exportUrl?: string
+}
+
+/** Physical storage record behind the box/shelf location tracking link. */
+export interface PhysicalLocationRecord {
+  barcode: string
+  room: string
+  shelf: string
+  box: string
+  custodian: string
+  lastAudited: ISODateString
+  checkedOut: boolean
 }
