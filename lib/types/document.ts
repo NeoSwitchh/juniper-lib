@@ -91,6 +91,20 @@ export interface UploadJob {
   error?: string
 }
 
+export interface Client {
+  id: string
+  name: string
+}
+
+/** Result of handing finished uploads to the background OCR worker queue. */
+export interface QueueDispatchResult {
+  queue: string
+  dispatched: number
+  jobIds: string[]
+}
+
+export type DocumentEvent = "view" | "download" | "print"
+
 export interface SignedUrl {
   url: string
   expiresAt: ISODateString

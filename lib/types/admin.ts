@@ -65,6 +65,8 @@ export interface AuditLogFilters {
   userId?: string
   action?: AuditAction
   documentId?: string
+  /** Prefix match, e.g. "10.0.4." */
+  ipAddress?: string
   from?: string
   to?: string
 }
