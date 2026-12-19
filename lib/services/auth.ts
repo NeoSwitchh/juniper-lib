@@ -2,6 +2,9 @@
  * Auth service (mocked). Simulates JWT session creation, 2FA OTP challenge,
  * failed-attempt throttling and password reset. Replace the bodies with real
  * API calls later; keep the signatures.
+ *
+ * The session is persisted in a cookie (see lib/auth/session.ts) so the
+ * route guard in `proxy.ts` can enforce access levels on the server.
  */
 import {
   initialThrottleState,
@@ -11,6 +14,14 @@ import {
   resetTokens,
   users,
 } from "@/lib/data/users"
+import { hasAccess as checkAccess } from "@/lib/auth/access"
+import {
+  clearSessionCookie,
+  decodeAccessToken,
+  readClientCookie,
+  SESSION_COOKIE,
+  writeSessionCookie,
+} from "@/lib/auth/session"
 import { delay, fail, ok } from "@/lib/services/mock"
 import type {
   AccessLevel,
@@ -33,8 +44,10 @@ const SESSION_TTL_SECONDS = 60 * 60
 
 const throttles = new Map<string, ThrottleState>()
 const challenges = new Map<string, { userId: string; attemptsRemaining: number }>()
+/** Reset tokens are single-use. */
+const consumedResetTokens = new Set<string>()
 
-/** Mocked "currently signed-in" user. `null` means signed out. */
+/** Mocked "currently signed-in" session (in-memory cache of the cookie). */
 let currentSession: Session | null = null
 
 function base64Url(value: string): string {
@@ -46,17 +59,34 @@ function createSession(user: User): Session {
   const claims: JwtClaims = { sub: user.id, role: user.role, iat, exp: iat + SESSION_TTL_SECONDS }
   const header = base64Url(JSON.stringify({ alg: "HS256", typ: "JWT" }))
   const payload = base64Url(JSON.stringify(claims))
-  return {
+  const session: Session = {
     user,
     accessToken: `${header}.${payload}.mock-signature`,
     refreshToken: `mock-refresh-${user.id}-${iat}`,
     claims,
     expiresAt: new Date(claims.exp * 1000).toISOString(),
   }
+  currentSession = session
+  writeSessionCookie(session.accessToken, SESSION_TTL_SECONDS)
+  return session
+}
+
+function invalidateSessions(): number {
+  const hadSession = getSession() !== null
+  currentSession = null
+  clearSessionCookie()
+  return hadSession ? 1 : 0
 }
 
 function getThrottle(identifier: string): ThrottleState {
-  return throttles.get(identifier.toLowerCase()) ?? { ...initialThrottleState }
+  const throttle = throttles.get(identifier.toLowerCase())
+  if (!throttle) return { ...initialThrottleState }
+  // Lockout elapsed: start a fresh window.
+  if (throttle.lockedUntil && new Date(throttle.lockedUntil) <= new Date()) {
+    throttles.delete(identifier.toLowerCase())
+    return { ...initialThrottleState }
+  }
+  return throttle
 }
 
 function isLocked(throttle: ThrottleState): boolean {
@@ -96,8 +126,7 @@ export async function login(credentials: LoginCredentials): Promise<LoginRespons
     return { status: "two_factor_required", challengeId, user: { email: user.email } }
   }
 
-  currentSession = createSession(user)
-  return { status: "success", session: currentSession }
+  return { status: "success", session: createSession(user) }
 }
 
 export async function verifyTwoFactor(request: TwoFactorRequest): Promise<TwoFactorResponse> {
@@ -115,16 +144,36 @@ export async function verifyTwoFactor(request: TwoFactorRequest): Promise<TwoFac
   challenges.delete(request.challengeId)
   const user = users.find((u) => u.id === challenge.userId)
   if (!user) return { status: "expired" }
-  currentSession = createSession(user)
-  return { status: "success", session: currentSession }
+  return { status: "success", session: createSession(user) }
 }
 
 export async function logout(): Promise<void> {
   await delay(50)
-  currentSession = null
+  invalidateSessions()
 }
 
+/**
+ * Current session. On the client this is restored from the session cookie,
+ * so it survives full page reloads. Returns null when signed out/expired.
+ */
 export function getSession(): Session | null {
+  const token = readClientCookie(SESSION_COOKIE)
+  if (currentSession && token === currentSession.accessToken) {
+    return decodeAccessToken(token) ? currentSession : null
+  }
+  const claims = decodeAccessToken(token)
+  const user = claims && users.find((u) => u.id === claims.sub && u.active)
+  if (!claims || !user || !token) {
+    currentSession = null
+    return null
+  }
+  currentSession = {
+    user,
+    accessToken: token,
+    refreshToken: `mock-refresh-${user.id}-${claims.iat}`,
+    claims,
+    expiresAt: new Date(claims.exp * 1000).toISOString(),
+  }
   return currentSession
 }
 
@@ -132,24 +181,32 @@ export function getThrottleState(identifier: string): ThrottleState {
   return getThrottle(identifier)
 }
 
+/** Request a reset link. Always "succeeds" so account existence isn't leaked. */
+export async function requestPasswordReset(email: string): Promise<ServiceResult<{ email: string }>> {
+  await delay()
+  if (!/^\S+@\S+\.\S+$/.test(email.trim())) return fail("invalid_email", "Enter a valid email address.")
+  return ok({ email: email.trim() })
+}
+
 export async function verifyResetToken(token: string): Promise<ResetTokenVerification> {
   await delay()
-  const entry = resetTokens[token]
-  if (!entry) return { status: "invalid" }
+  const entry = resetTokens[token.trim()]
+  if (!entry || consumedResetTokens.has(token.trim())) return { status: "invalid" }
   return { status: entry.status, email: entry.email }
 }
 
 export async function resetPassword(request: PasswordResetRequest): Promise<ServiceResult<{ sessionsInvalidated: number }>> {
   await delay()
-  const entry = resetTokens[request.token]
-  if (!entry) return fail("invalid_token", "The reset link is invalid.")
+  const token = request.token.trim()
+  const entry = resetTokens[token]
+  if (!entry || consumedResetTokens.has(token)) return fail("invalid_token", "The reset link is invalid.")
   if (entry.status === "expired") return fail("expired_token", "The reset link has expired.")
   if (checkPasswordStrength(request.newPassword).score < 2) {
     return fail("weak_password", "Choose a stronger password.")
   }
-  // Session invalidation: sign everyone (the current mock session) out.
-  currentSession = null
-  return ok({ sessionsInvalidated: 1 })
+  consumedResetTokens.add(token)
+  // Session invalidation: every active session for the account is revoked.
+  return ok({ sessionsInvalidated: invalidateSessions() })
 }
 
 const strengthLabels: PasswordStrengthResult["label"][] = ["Very weak", "Weak", "Fair", "Good", "Strong"]
@@ -174,20 +231,7 @@ export function checkPasswordStrength(password: string): PasswordStrengthResult 
   return { score: s, label: strengthLabels[s], suggestions }
 }
 
-const staffRoles: Role[] = ["admin", "legal_partner", "associate", "reviewer"]
-
 /** Whether a role satisfies a route's required access level. */
 export function hasAccess(role: Role | null, level: AccessLevel): boolean {
-  switch (level) {
-    case "public":
-      return true
-    case "authenticated":
-      return role !== null
-    case "staff":
-      return role !== null && staffRoles.includes(role)
-    case "admin":
-      return role === "admin"
-    case "admin_or_auditor":
-      return role === "admin" || role === "auditor"
-  }
+  return checkAccess(role, level)
 }
