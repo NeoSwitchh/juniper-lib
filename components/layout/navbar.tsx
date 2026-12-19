@@ -1,8 +1,10 @@
 "use client"
 
 import Link from "next/link"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { Search01Icon, UserCircleIcon } from "@hugeicons/core-free-icons"
+import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,16 +25,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { navMenus, languageOptions } from "@/lib/data/nav-menus"
 
-const bookmarkCount = 2
-
 export function Navbar() {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border bg-background/80 backdrop-blur">
       <div className="max-w-7xl mx-auto">
         <div className="flex h-14 items-center justify-between">
           <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-2 px-4 text-sm font-semibold">
-              <span className="text-xl font-bold">Library</span>
+            <Link href="/dashboard" className="flex items-center gap-2 px-4 text-sm font-semibold">
+              <span className="text-xl font-bold">Juniper Archive</span>
             </Link>
 
             <nav className="hidden md:block">
@@ -55,19 +55,13 @@ export function Navbar() {
           </div>
 
           <div className="flex items-center gap-2 px-4">
-            <Button variant="ghost" size="sm" className="h-7 gap-1">
-              <span>🔍</span>
+            <Link
+              href="/search"
+              className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-7 gap-1")}
+            >
+              <HugeiconsIcon icon={Search01Icon} className="h-3.5 w-3.5" />
               Search
-            </Button>
-
-            <button className="relative">
-              <Badge
-                variant="secondary"
-                className="absolute -top-1 -right-1 h-5 w-5 min-w-[20px] rounded-full p-0 text-xs"
-              >
-                {bookmarkCount}
-              </Badge>
-            </button>
+            </Link>
 
             <Select defaultValue="en">
               <SelectTrigger className="h-7 w-16">
@@ -84,17 +78,16 @@ export function Navbar() {
 
             <DropdownMenu>
               <DropdownMenuTrigger className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-medium transition-all hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[size=sm]:h-7 data-[size=sm]:w-7 data-[size=sm]:p-0">
-                <span className="text-sm">👤</span>
+                <HugeiconsIcon icon={UserCircleIcon} className="h-4 w-4" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuGroup>
                   <DropdownMenuLabel>My Account</DropdownMenuLabel>
                   <DropdownMenuItem>Profile</DropdownMenuItem>
-                  <DropdownMenuItem>Loans</DropdownMenuItem>
-                  <DropdownMenuItem>Bookmarks</DropdownMenuItem>
+                  <DropdownMenuItem>Security &amp; 2FA</DropdownMenuItem>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem>Logout</DropdownMenuItem>
+                <DropdownMenuItem>Sign out</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
 

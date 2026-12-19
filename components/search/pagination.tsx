@@ -1,7 +1,8 @@
 "use client"
 
+import { HugeiconsIcon } from "@hugeicons/react"
+import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
-import { ArrowLeft01Icon, ArrowRight01Icon } from "hugeicons-react"
 
 interface PaginationProps {
   currentPage: number
@@ -18,10 +19,11 @@ export function Pagination({ currentPage, totalPages, onPageChange }: Pagination
         variant="outline"
         size="sm"
         className="h-8 w-8 p-0"
+        aria-label="Previous page"
         onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage === 1}
       >
-        <ArrowLeft01Icon className="h-4 w-4" />
+        <HugeiconsIcon icon={ArrowLeft01Icon} className="h-4 w-4" />
       </Button>
 
       {pages.map((page) => (
@@ -40,10 +42,11 @@ export function Pagination({ currentPage, totalPages, onPageChange }: Pagination
         variant="outline"
         size="sm"
         className="h-8 w-8 p-0"
+        aria-label="Next page"
         onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage === totalPages}
       >
-        <ArrowRight01Icon className="h-4 w-4" />
+        <HugeiconsIcon icon={ArrowRight01Icon} className="h-4 w-4" />
       </Button>
     </div>
   )

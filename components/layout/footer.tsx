@@ -8,12 +8,12 @@ export function Footer() {
       <div className="max-w-7xl mx-auto px-4 py-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
           <div>
-            <h3 className="mb-4 text-sm font-semibold">Library</h3>
+            <h3 className="mb-4 text-sm font-semibold">Juniper Archive</h3>
             <p className="text-sm text-muted-foreground">
               Juniver Girsang &amp; Partners
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
-              &copy; {new Date().getFullYear()} Main Library. All rights reserved.
+              &copy; {new Date().getFullYear()} Juniver Girsang &amp; Partners. All rights reserved.
             </p>
           </div>
           <div>
@@ -38,10 +38,10 @@ export function Footer() {
               Contact
             </h4>
             <p className="text-sm text-muted-foreground">
-              123 Library Street<br />
-              Cambridge, MA 02138<br />
+              Jl. Example No. 1<br />
+              Jakarta, Indonesia<br />
               Phone: (555) 123-4567<br />
-              Email: info@library.example
+              Email: archive@juniper.law
             </p>
           </div>
           <div>

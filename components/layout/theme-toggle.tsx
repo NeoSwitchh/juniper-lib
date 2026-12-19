@@ -1,7 +1,8 @@
 "use client"
 
 import { useTheme } from "next-themes"
-import { MoonIcon, Sun03Icon } from "hugeicons-react"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { MoonIcon, Sun03Icon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 
 export function ThemeToggle() {
@@ -12,13 +13,13 @@ export function ThemeToggle() {
       variant="ghost"
       size="sm"
       className="h-7 w-7 p-0"
+      aria-label="Toggle theme"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
-      {resolvedTheme === "dark" ? (
-        <Sun03Icon className="h-4 w-4" />
-      ) : (
-        <MoonIcon className="h-4 w-4" />
-      )}
+      <HugeiconsIcon
+        icon={resolvedTheme === "dark" ? Sun03Icon : MoonIcon}
+        className="h-4 w-4"
+      />
     </Button>
   )
 }

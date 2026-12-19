@@ -1,7 +1,8 @@
 "use client"
 
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox"
-import { CheckmarkCircle01Icon } from "hugeicons-react"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { CheckmarkCircle01Icon } from "@hugeicons/core-free-icons"
 
 import { cn } from "@/lib/utils"
 
@@ -21,7 +22,7 @@ const Checkbox = ({
       data-slot="checkbox-indicator"
       className="flex items-center justify-center"
     >
-      <CheckmarkCircle01Icon className="h-3 w-3" />
+      <HugeiconsIcon icon={CheckmarkCircle01Icon} className="h-3 w-3" />
     </CheckboxPrimitive.Indicator>
   </CheckboxPrimitive.Root>
 )

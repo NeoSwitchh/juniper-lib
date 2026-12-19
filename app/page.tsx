@@ -1,18 +1,12 @@
 import { MainLayout } from "@/components/layout/main-layout"
 import { SearchForm } from "@/components/search/search-form"
-import { TopicGrid } from "@/components/misc/topic-grid"
-import { BiblioCollection } from "@/components/biblio/biblio-collection"
-import {
-  popularBiblios,
-  latestBiblios,
-  randomBiblios,
-} from "@/lib/data/biblios"
 
 export default function HomePage() {
   return (
     <MainLayout>
       <div className="relative">
         <div className="absolute inset-0 overflow-hidden rounded-xl">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/library-example.webp"
             alt=""
@@ -23,20 +17,14 @@ export default function HomePage() {
         </div>
         <div className="relative flex flex-col items-center py-8">
           <h1 className="mb-2 text-3xl font-bold text-white">
-            Welcome to the Library
+            Juniper Document Archive
           </h1>
           <p className="mb-6 text-sm text-white/70">
-            Search our collection of books, journals, and digital resources
+            Search case files, contracts and digitized records
           </p>
           <SearchForm />
         </div>
       </div>
-
-      <TopicGrid />
-
-      <BiblioCollection biblios={popularBiblios} title="Popular This Week" />
-      <BiblioCollection biblios={latestBiblios} title="New Arrivals" />
-      <BiblioCollection biblios={randomBiblios} title="Just for You" />
     </MainLayout>
   )
 }

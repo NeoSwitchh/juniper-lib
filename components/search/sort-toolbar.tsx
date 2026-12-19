@@ -1,29 +1,55 @@
 "use client"
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { LayoutGridIcon, ListViewIcon } from "@hugeicons/core-free-icons"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
-import { LayoutGridIcon, ListViewIcon } from "hugeicons-react"
+import type { SearchSort } from "@/lib/types/search"
+
+export type ResultViewMode = "grid" | "list"
+
+const sortOptions: { value: SearchSort; label: string }[] = [
+  { value: "relevance", label: "Relevance" },
+  { value: "newest", label: "Newest first" },
+  { value: "oldest", label: "Oldest first" },
+  { value: "title", label: "Title A-Z" },
+]
 
 export function SortToolbar({
+  sort,
+  onSortChange,
   viewMode,
   onViewChange,
 }: {
-  viewMode: "grid" | "list"
-  onViewChange: (mode: "grid" | "list") => void
+  sort: SearchSort
+  onSortChange: (sort: SearchSort) => void
+  viewMode: ResultViewMode
+  onViewChange: (mode: ResultViewMode) => void
 }) {
   return (
     <div className="mb-4 flex items-center justify-between">
       <div className="flex items-center gap-2">
         <span className="text-sm text-muted-foreground">Sort by:</span>
-        <Select defaultValue="relevance">
+        <Select
+          items={sortOptions}
+          value={sort}
+          onValueChange={(value) => value && onSortChange(value as SearchSort)}
+        >
           <SelectTrigger className="h-8 w-40">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="relevance">Relevance</SelectItem>
-            <SelectItem value="title">Title A-Z</SelectItem>
-            <SelectItem value="year">Year (newest)</SelectItem>
-            <SelectItem value="newest">Newest First</SelectItem>
+            {sortOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
@@ -33,17 +59,19 @@ export function SortToolbar({
           variant={viewMode === "grid" ? "default" : "secondary"}
           size="sm"
           className="h-7 w-7 p-0"
+          aria-label="Grid view"
           onClick={() => onViewChange("grid")}
         >
-          <LayoutGridIcon className="h-4 w-4" />
+          <HugeiconsIcon icon={LayoutGridIcon} className="h-4 w-4" />
         </Button>
         <Button
           variant={viewMode === "list" ? "default" : "secondary"}
           size="sm"
           className="h-7 w-7 p-0"
+          aria-label="List view"
           onClick={() => onViewChange("list")}
         >
-          <ListViewIcon className="h-4 w-4" />
+          <HugeiconsIcon icon={ListViewIcon} className="h-4 w-4" />
         </Button>
       </div>
     </div>
