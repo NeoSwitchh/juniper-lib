@@ -39,5 +39,8 @@ export async function runBatchAction(
   if (request.action === "move" && !request.targetFolderId) {
     return fail("missing_target", "Choose a destination folder.")
   }
+  if (request.action === "change_permissions" && !request.accessLevel) {
+    return fail("missing_access_level", "Choose an access level.")
+  }
   return ok({ action: request.action, affected: request.documentIds.length })
 }

@@ -84,6 +84,23 @@ export async function saveCategory(category: Category): Promise<ServiceResult<Ca
 
 // ── Audit log ────────────────────────────────────────────────────────────────
 
+/** Append-only in-memory trail, seeded from mock data (newest first). */
+const auditTrail: AuditLogEntry[] = [...auditLogs]
+
+/** Appends an immutable audit entry (mocked; the API would do this server-side). */
+export function recordAuditEvent(
+  entry: Omit<AuditLogEntry, "id" | "timestamp" | "ipAddress">
+): AuditLogEntry {
+  const record: AuditLogEntry = {
+    ...entry,
+    id: `al-${String(auditTrail.length + 1).padStart(4, "0")}-${Date.now()}`,
+    timestamp: new Date().toISOString(),
+    ipAddress: "10.0.4.99",
+  }
+  auditTrail.unshift(record)
+  return record
+}
+
 function matchesAudit(entry: AuditLogEntry, f: AuditLogFilters): boolean {
   if (f.userId && entry.userId !== f.userId) return false
   if (f.action && entry.action !== f.action) return false
@@ -100,7 +117,7 @@ export async function getAuditLogs(
 ): Promise<Paginated<AuditLogEntry>> {
   await delay()
   return paginate(
-    auditLogs.filter((e) => matchesAudit(e, filters)),
+    auditTrail.filter((e) => matchesAudit(e, filters)),
     request.page,
     request.pageSize ?? 20
   )

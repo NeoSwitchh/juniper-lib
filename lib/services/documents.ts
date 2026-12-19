@@ -2,15 +2,22 @@
  * Documents service (mocked): listing, detail, versions, OCR queue,
  * batch upload with antivirus scan states and signed download URLs.
  */
-import { documentVersions, documents, ocrQueue } from "@/lib/data/documents"
+import { clients } from "@/lib/data/clients"
+import { documentFullText, documentVersions, documents, ocrQueue } from "@/lib/data/documents"
+import { recordAuditEvent } from "@/lib/services/admin"
 import { delay, fail, ok, paginate } from "@/lib/services/mock"
+import type { User } from "@/lib/types/auth"
 import type { Paginated, PageRequest, ServiceResult } from "@/lib/types/common"
 import type {
   BatchUploadMetadata,
+  Client,
   Document,
+  DocumentEvent,
   DocumentFileType,
   DocumentVersion,
+  EntityTag,
   OcrQueueItem,
+  QueueDispatchResult,
   SignedUrl,
   UploadFileDescriptor,
   UploadJob,
@@ -56,17 +63,108 @@ export async function getVersions(documentId: string): Promise<DocumentVersion[]
 
 export async function getOcrQueue(): Promise<OcrQueueItem[]> {
   await delay()
-  return ocrQueue
+  return ocrState.map((item) => ({ ...item }))
+}
+
+/** In-memory OCR queue so status changes survive between polls. */
+const ocrState: OcrQueueItem[] = ocrQueue.map((item) => ({ ...item }))
+
+function mockExtraction(documentId: string): Pick<OcrQueueItem, "extractedText" | "entities"> {
+  const doc = documents.find((d) => d.id === documentId)
+  if (!doc) return { extractedText: "", entities: [] }
+  const date = formatLongDate(doc.uploadedAt)
+  return {
+    extractedText: `${doc.title.toUpperCase()}\nClient: ${doc.client}\nMatter: ${doc.matterNumber}\nDated: ${date}\n\nThis document was digitised and processed by the OCR engine. Please verify the extracted text against the original scan before approval.`,
+    entities: [
+      { type: "date", value: date, confidence: 0.91 },
+      { type: "name", value: doc.client, confidence: 0.88 },
+      { type: "case_id", value: doc.matterNumber, confidence: 0.96 },
+    ],
+  }
+}
+
+function formatLongDate(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(iso))
+}
+
+/**
+ * Simulates the OCR worker for real-time monitoring: each poll moves one
+ * "pending" job to "processing" and finishes one "processing" job.
+ */
+export async function pollOcrQueue(): Promise<OcrQueueItem[]> {
+  await delay(150)
+  const processing = ocrState.find((q) => q.status === "processing")
+  if (processing) {
+    Object.assign(processing, {
+      status: "needs_review",
+      confidence: 0.87,
+      ...mockExtraction(processing.documentId),
+    })
+  }
+  const pending = ocrState.find((q) => q.status === "pending")
+  if (pending) pending.status = "processing"
+  return ocrState.map((item) => ({ ...item }))
+}
+
+export async function rerunOcr(documentId: string): Promise<ServiceResult<OcrQueueItem>> {
+  await delay()
+  const item = ocrState.find((q) => q.documentId === documentId)
+  if (!item) return fail("not_found", `No OCR job for ${documentId}.`)
+  Object.assign(item, { status: "processing", confidence: 0, extractedText: "", entities: [] })
+  return ok({ ...item })
 }
 
 export async function approveOcr(
   documentId: string,
-  correctedText: string
+  correctedText: string,
+  entities?: EntityTag[]
 ): Promise<ServiceResult<OcrQueueItem>> {
   await delay()
-  const item = ocrQueue.find((q) => q.documentId === documentId)
+  const item = ocrState.find((q) => q.documentId === documentId)
   if (!item) return fail("not_found", `No OCR job for ${documentId}.`)
-  return ok({ ...item, extractedText: correctedText, status: "approved" })
+  if (item.status !== "needs_review") {
+    return fail("not_reviewable", "Only jobs awaiting review can be approved.")
+  }
+  if (!correctedText.trim()) return fail("empty_text", "Extracted text cannot be empty.")
+  Object.assign(item, {
+    extractedText: correctedText,
+    entities: entities ?? item.entities,
+    status: "approved",
+  })
+  return ok({ ...item })
+}
+
+export async function listClients(): Promise<Client[]> {
+  await delay(100)
+  return clients
+}
+
+/** Hands successfully scanned uploads to the background OCR worker queue. */
+export async function dispatchToOcrQueue(
+  jobs: UploadJob[]
+): Promise<ServiceResult<QueueDispatchResult>> {
+  await delay()
+  const ready = jobs.filter((j) => j.state === "done" && j.scanStatus === "clean")
+  if (ready.length === 0) return fail("nothing_to_dispatch", "No clean uploads to dispatch.")
+  return ok({ queue: "ocr-ingest", dispatched: ready.length, jobIds: ready.map((j) => j.id) })
+}
+
+/** RBAC scope: read-only clients may only see their own client's documents. */
+export function canViewDocument(user: User, doc: Document): boolean {
+  if (user.role === "read_only_client") return doc.client === user.name
+  return true
+}
+
+/** Logs a view/download/print to the audit trail (mocked). */
+export function logDocumentEvent(user: User, documentId: string, event: DocumentEvent) {
+  return recordAuditEvent({ userId: user.id, userName: user.name, action: event, documentId })
+}
+
+/** Full OCR text of a document, if any (used by the previewer). */
+export async function getDocumentText(documentId: string): Promise<string> {
+  await delay(100)
+  const queued = ocrState.find((q) => q.documentId === documentId)
+  return documentFullText[documentId] ?? queued?.extractedText ?? ""
 }
 
 /**
@@ -98,7 +196,7 @@ export async function createUploadBatch(
   )
 }
 
-/** Advances a mocked upload job one step (progress → scanning → done). */
+/** Advances a mocked upload job one step (progress → scanning → clean/infected). */
 export function advanceUploadJob(job: UploadJob): UploadJob {
   if (job.state === "rejected" || job.state === "done") return job
   if (job.progress < 100) {
@@ -106,6 +204,15 @@ export function advanceUploadJob(job: UploadJob): UploadJob {
     return { ...job, state: "uploading", progress }
   }
   if (job.scanStatus === "pending") return { ...job, state: "scanning", scanStatus: "scanning" }
+  // Mock antivirus: EICAR-style test names are flagged as infected.
+  if (/eicar|virus|malware/i.test(job.fileName)) {
+    return {
+      ...job,
+      state: "rejected",
+      scanStatus: "infected",
+      error: "Malware detected — file quarantined.",
+    }
+  }
   return { ...job, state: "done", scanStatus: "clean" }
 }
 
