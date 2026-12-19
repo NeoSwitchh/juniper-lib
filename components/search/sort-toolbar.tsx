@@ -33,7 +33,7 @@ export function SortToolbar({
   onViewChange: (mode: ResultViewMode) => void
 }) {
   return (
-    <div className="mb-4 flex items-center justify-between">
+    <div className="glass-panel mb-4 flex items-center justify-between rounded-xl px-3 py-2">
       <div className="flex items-center gap-2">
         <span className="text-sm text-muted-foreground">Sort by:</span>
         <Select
