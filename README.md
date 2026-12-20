@@ -21,7 +21,7 @@ npm run build      # production build
 ```
 app/                    routes (App Router)
 components/
-  layout/               shared shell: navbar, footer, main layout, theme
+  layout/               shared shell: navbar, main layout, theme
   ui/                   shadcn primitives (add more with `npx shadcn@latest add <name>`)
   auth/                 login / password reset / 2FA
   dashboard/            executive dashboard widgets
